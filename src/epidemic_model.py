@@ -1,8 +1,15 @@
 """
-epidemic_model.py
+Epidemic Model - Mathematical Functions
 
-Core mathematical functions and simulation engines for the research project:
-"Vaccination Coverage and Herd Immunity: The Influence of Vaccination Rates and Social Contact Structures on the Spread of Infectious Diseases."
+Project: Vaccination Coverage and Herd Immunity
+
+This module contains the mathematical functions used throughout the vaccination network simulation project.
+
+Model assumptions:
+- Homogeneous mixing
+- Constant population size
+- Vaccination reduces susceptibility
+- Independent contacts
 """
 
 import numpy as np
@@ -12,7 +19,13 @@ import numpy as np
 # ==============================================================================
 
 def calculate_vaccination_rate(N_v: int, N: int) -> float:
-    """Calculate vaccination coverage q = N_v / N."""
+    """
+    Calculate vaccination coverage q = N_v / N. 
+    Parameters:
+    - N_v : (int) Number of vaccinated individuals.
+    - N : (int) Total population.
+    - Returns: float: Vaccination rate between 0 and 1.
+    """
     if N <= 0:
         raise ValueError("Population must be positive.")
     if not 0 <= N_v <= N:
@@ -20,7 +33,13 @@ def calculate_vaccination_rate(N_v: int, N: int) -> float:
     return N_v / N
 
 def calculate_vaccinated_risk(p_u: float, E: float) -> float:
-    """Calculate single-contact infection probability for a vaccinated person: p_v = (1 - E) * p_u."""
+    """
+    Calculate single-contact infection probability for a vaccinated person: p_v = (1 - E) * p_u.
+    Parameters
+    - p_u : (float) Infection probability for an unvaccinated person.
+    - E : (float) Vaccine effectiveness between 0 and 1.
+    - Returns: (float) Infection probability for a vaccinated person.
+    """
     if not 0 <= p_u <= 1:
         raise ValueError("p_u must be between 0 and 1.")
     if not 0 <= E <= 1:
@@ -29,7 +48,14 @@ def calculate_vaccinated_risk(p_u: float, E: float) -> float:
 
 
 def calculate_effective_probability(p_u: float, q: float, E: float) -> float:
-    """Calculate effective single-contact infection probability: p_eff = p_u * (1 - q * E)."""
+    """
+    Calculate effective single-contact infection probability: p_eff = p_u * (1 - q * E).
+    Parameters:
+    - p_u : (float) Infection probability for unvaccinated individuals.
+    - q : (float) Vaccination rate.
+    - E : (float) Vaccine effectiveness.
+    - Returns: (float) Effective infection probability per contact.
+    """
     if not 0 <= p_u <= 1:
         raise ValueError("p_u must be between 0 and 1.")
     if not 0 <= q <= 1:
@@ -40,7 +66,13 @@ def calculate_effective_probability(p_u: float, q: float, E: float) -> float:
 
 
 def calculate_infection_probability(p: float, k: int) -> float:
-    """Calculate cumulative infection probability over k independent contacts: 1 - (1 - p)^k."""
+    """
+    Calculate cumulative infection probability over k independent contacts: 1 - (1 - p)^k.
+    Parameters:
+    - p_eff : (float) Effective infection probability per contact.
+    - k : (int) Number of contacts.
+    - Returns: (float) Cumulative infection probability.
+    """
     if not 0 <= p <= 1:
         raise ValueError("Single-contact probability p must be between 0 and 1.")
     if k < 0:
@@ -49,7 +81,14 @@ def calculate_infection_probability(p: float, k: int) -> float:
 
 
 def calculate_re(R0: float, q: float, E: float) -> float:
-    """Calculate effective reproduction number: Re = R0 * (1 - q * E)."""
+    """
+    Calculate effective reproduction number: Re = R0 * (1 - q * E).
+    Parameters
+    - R0 : (float) Basic reproduction number.
+    - q : (float) Vaccination rate.
+    - E : (float) Vaccine effectiveness.
+    - Returns: (float) Effective reproduction number.
+    """
     if R0 < 0:
         raise ValueError("Basic reproduction number R0 must be non-negative.")
     if not 0 <= q <= 1:
@@ -58,12 +97,44 @@ def calculate_re(R0: float, q: float, E: float) -> float:
         raise ValueError("Vaccine efficacy E must be between 0 and 1.")
     return R0 * (1.0 - q * E)
 
+def calculate_critical_vaccination_rate(R0, E):
+    """
+    Calculate the theoretical vaccination threshold: q_crit = (1 - 1/R0) / E
+    The threshold is relevant when R0 > 1 and E > 0.
+    Returns: float
+    """
+    if R0 <= 0:
+        raise ValueError("R0 must be positive.")
+    if not 0 <= E <= 1:
+        raise ValueError("E must be between 0 and 1.")
+    if R0 <= 1:
+        return 0.0
+    if E == 0:
+        return None
+    return (1 - 1 / R0) / E
+
+def classify_epidemic(Re):
+    """
+    Classify the epidemic according to Re.
+    Re > 1 : Epidemic grows
+    Re = 1 : Epidemic remains at threshold
+    Re < 1 : Epidemic declines
+    """
+    if Re > 1:
+        return "Growing epidemic"
+
+    elif Re < 1:
+        return "Declining epidemic"
+
+    else:
+        return "Epidemic at threshold"
+
 
 # ==============================================================================
-# STAGE 2: CONTACT NETWORK STRUCTURE (ADJACENCY MATRIX A_ij)
+# STAGE 2: CONTACT NETWORK STRUCTURE
 # ==============================================================================
 
-def create_random_network(N: int, k_avg: int, seed: int = 42) -> np.ndarray:
+def create_random_network(N: int, k_avg: int, seed) -> np.ndarray:
     """
     Generate a symmetric, undirected Erdos-Renyi random adjacency matrix A_ij
     with expected average degree k_avg.

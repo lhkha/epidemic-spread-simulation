@@ -65,7 +65,7 @@ def calculate_effective_probability(p_u: float, q: float, E: float) -> float:
     return p_u * (1.0 - q * E)
 
 
-def calculate_infection_probability(p: float, k: int) -> float:
+def calculate_infection_probability(p_eff: float, k: int) -> float:
     """
     Calculate cumulative infection probability over k independent contacts: 1 - (1 - p)^k.
     Parameters:
@@ -73,11 +73,11 @@ def calculate_infection_probability(p: float, k: int) -> float:
     - k : (int) Number of contacts.
     - Returns: (float) Cumulative infection probability.
     """
-    if not 0 <= p <= 1:
-        raise ValueError("Single-contact probability p must be between 0 and 1.")
+    if not 0 <= p_eff <= 1:
+        raise ValueError("Single-contact probability p_eff must be between 0 and 1.")
     if k < 0:
         raise ValueError("Number of contacts k must be non-negative.")
-    return 1.0 - (1.0 - p) ** k
+    return 1.0 - (1.0 - p_eff) ** k
 
 
 def calculate_re(R0: float, q: float, E: float) -> float:
@@ -97,9 +97,9 @@ def calculate_re(R0: float, q: float, E: float) -> float:
         raise ValueError("Vaccine efficacy E must be between 0 and 1.")
     return R0 * (1.0 - q * E)
 
-def calculate_critical_vaccination_rate(R0, E):
+def calculate_critical_vaccination_rate(R0: float, E: float) -> float | None:
     """
-    Calculate the theoretical vaccination threshold: q_crit = (1 - 1/R0) / E
+    Calculate the theoretical vaccination threshold when Re = 1: q_crit = (1 - 1/R0) / E
     The threshold is relevant when R0 > 1 and E > 0.
     Returns: float
     """
@@ -113,19 +113,19 @@ def calculate_critical_vaccination_rate(R0, E):
         return None
     return (1 - 1 / R0) / E
 
-def classify_epidemic(Re):
+def classify_epidemic(Re: float) -> str:
     """
     Classify the epidemic according to Re.
     Re > 1 : Epidemic grows
     Re = 1 : Epidemic remains at threshold
     Re < 1 : Epidemic declines
     """
+    if not isinstance(Re, (int, float)):
+        raise ValueError("Re must be a number.")
     if Re > 1:
         return "Growing epidemic"
-
     elif Re < 1:
         return "Declining epidemic"
-
     else:
         return "Epidemic at threshold"
 
@@ -134,10 +134,15 @@ def classify_epidemic(Re):
 # STAGE 2: CONTACT NETWORK STRUCTURE
 # ==============================================================================
 
-def create_random_network(N: int, k_avg: int, seed) -> np.ndarray:
+def create_random_network(N: int, k_avg: int, seed: int = 2026) -> np.ndarray:
     """
-    Generate a symmetric, undirected Erdos-Renyi random adjacency matrix A_ij
-    with expected average degree k_avg.
+    Creates an adjacency matrix for an undirected Erdos-Renyi random graph. No self-loops.
+    Parameters:
+        N: Total number of nodes in the network.
+        k_avg: Target average degree (avg number of connections per node).
+        seed (int): Default value = 2026. Used to get the same random network when running the function again.
+    Returns:
+        adj_matrix: An N x N matrix of 0s and 1s (1 = connected, 0 = not connected).
     """
     if N <= 1 or not 0 <= k_avg < N:
         raise ValueError("Invalid N or k_avg.")
@@ -154,14 +159,30 @@ def create_clustered_network(
     num_clusters: int = 10,
     p_intra: float = 0.25,
     p_inter: float = 0.005,
-    seed: int = 42
-) -> np.ndarray:
+    seed: int = 2026) -> np.ndarray:
     """
-    Generate a symmetric, undirected clustered adjacency matrix (Stochastic Block Model)
-    with dense intra-cluster connections and sparse inter-cluster connections.
+   Create a random network where people are divided into different clusters.
+   People in the same cluster have a higher chance of being connected, while people from different clusters have a much lower chance.
+    Parameters:
+        N (int): Total number of people (nodes) in the network.
+        p_intra (float): Default value = 0.25. The probability of a connection between two people in the same cluster. This value can be changed when calling the function.
+        p_inter (float): Default value = 0.005. The probability of a connection between two people in different clusters. This value can be changed when calling the function.
+        num_clusters (int): Default value = 10. The number of groups the people are divided into. This value can also be changed when calling the function.
+        seed (int): Default value = 2026. Used to get the same random network when running the function again.
+    Returns:
+        np.ndarray: An N x N adjacency matrix.
+                    A[i, j] = 1 if person i is connected to person j.
+                    A[i, j] = 0 if there is no connection.
     """
+    if N <= 1:
+        raise ValueError("N must be greater than 1.")
+    if not 1 <= num_clusters <= N:
+        raise ValueError("num_clusters must be between 1 and N.")
     if N % num_clusters != 0:
         raise ValueError("N must be divisible by num_clusters.")
+    if not 0 <= p_intra <= 1 or not 0 <= p_inter <= 1:
+        raise ValueError("p_intra and p_inter must be between 0 and 1.")
+
     rng = np.random.default_rng(seed)
     cluster_size = N // num_clusters
     prob_matrix = np.full((N, N), p_inter)
@@ -182,21 +203,32 @@ def calculate_network_infection_risk(
     vaccinated_mask: np.ndarray,
     infected_mask: np.ndarray,
     p_u: float,
-    E: float
-) -> np.ndarray:
+    E: float) -> np.ndarray:
     """
-    Compute individual infection probability P_i = 1 - (1 - p_i)^{I_i} for each node i,
-    where I_i = sum_j (A_ij * infected_j) is the number of infected neighbors.
+    Calculate the infection probability for each person in the network.
+    The infection risk depends on how many infected people are connected to each person and whether they have been vaccinated or not.
+    Parameters:
+        adj_matrix (np.ndarray): The adjacency matrix showing which people are connected to each other.
+        vaccinated_mask (np.ndarray): Shows whether each person is vaccinated (True) or not (False).
+        infected_mask (np.ndarray): Shows whether each person is currently infected (True) or not (False).
+        p_u (float): Infection probability from one infected contact for an unvaccinated person.
+        E (float): Vaccine effectiveness in reducing the infection risk. Default value is not set; it must be provided.
+    Returns:
+        np.ndarray: An array containing the infection probability for each person in the network.
     """
-    # Number of infected contacts per individual: I_i
+    N = adj_matrix.shape[0]
+    if adj_matrix.shape != (N, N) or len(vaccinated_mask) != N or len(infected_mask) != N:
+        raise ValueError("All input arrays must have compatible sizes.")
+    if not 0 <= p_u <= 1 or not 0 <= E <= 1:
+        raise ValueError("p_u and E must be between 0 and 1.")
+    # Number of infected contacts per individual: k_i
     infected_contacts = adj_matrix @ infected_mask.astype(int)
-
     # Individual single-contact susceptibility p_i (p_v if vaccinated, else p_u)
     p_v = calculate_vaccinated_risk(p_u, E)
     p_individual = np.where(vaccinated_mask, p_v, p_u)
-
     # Cumulative infection probability for each individual
     infection_probs = 1.0 - (1.0 - p_individual) ** infected_contacts
+    infection_probs[infected_mask] = 0.0  # Those who are already infected are not counted as being at risk of new infection
     return infection_probs
 
 
@@ -211,27 +243,57 @@ def simulate_sir_model(
     beta: float,
     gamma: float,
     E: float,
-    days: int = 100
-) -> dict:
+    days: int = 100) -> dict:
     """
-    Simulate temporal SIR dynamics accounting for vaccinated (V) and unvaccinated (S)
-    susceptible compartments with vaccine efficacy E.
+    Simulate how a disease spreads through a population over time using an SIR model with vaccinated and unvaccinated people.
+    The model follows four groups:
+        S: People who are not vaccinated and not infected.
+        V: People who are vaccinated but not infected.
+        I: People who are currently infected.
+        R: People who have recovered.
+    Parameters:
+        N (int): Total number of people in the population.
+        I0 (int): Number of infected people at the beginning.
+        q (float): Percentage of the population that is vaccinated, given as a value between 0 and 1.
+        beta (float): Infection rate, which controls how easily the disease spreads.
+        gamma (float): Recovery rate, which controls how quickly infected people recover.
+        E (float): Vaccine effectiveness, given as a value between  0 and 1. For example, 0.8 means 80% effectiveness.
+        days (int): Number of days to simulate. Default value is 100 days.
+    Returns:
+        dict: A dictionary containing the number of people in each
+              group (S, V, I, R) for every day, as well as the
+              total number of people who are still at risk of infection.
+
     """
+    if not 0 <= q <= 1 or not 0 <= E <= 1:
+        raise ValueError("q and E must be between 0 and 1.")
+    if not 0 <= I0 <= N:
+        raise ValueError("I0 must be between 0 and N.")
+    if days <= 0 or not isinstance(days, int):
+        raise ValueError("days must be a positive integer.")
+    if beta < 0 or gamma < 0:
+        raise ValueError("beta and gamma must not be negative.")
+   
+    N_v = int(round(N * q))
+    if N <= 0:
+            raise ValueError("N must be greater than 0.")
+    if N_v + I0 > N:
+        raise ValueError("Vaccinated + initial infected cannot exceed total population N.")
+
     S = np.zeros(days + 1)
     V = np.zeros(days + 1)
     I = np.zeros(days + 1)
     R = np.zeros(days + 1)
 
-    N_v = int(round(N * q))
     V[0] = N_v
     I[0] = I0
     S[0] = N - N_v - I0
     R[0] = 0
 
     for t in range(days):
-        new_inf_S = (beta * S[t] * I[t]) / N
-        new_inf_V = ((1.0 - E) * beta * V[t] * I[t]) / N
-        new_rec = gamma * I[t]
+        new_inf_S = min(S[t], (beta * S[t] * I[t]) / N)
+        new_inf_V = min(V[t], ((1.0 - E) * beta * V[t] * I[t]) / N)
+        new_rec = min(I[t], gamma * I[t])
 
         S[t + 1] = max(0.0, S[t] - new_inf_S)
         V[t + 1] = max(0.0, V[t] - new_inf_V)
@@ -244,5 +306,4 @@ def simulate_sir_model(
         "V": V,
         "I": I,
         "R": R,
-        "total_susceptible": S + V
-    }
+        "total_susceptible": S + V}

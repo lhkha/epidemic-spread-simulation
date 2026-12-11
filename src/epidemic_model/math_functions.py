@@ -13,6 +13,7 @@ Model assumptions:
 """
 
 import numpy as np
+import networkx as nx
 
 # ==============================================================================
 # STAGE 1: HOMOGENEOUS MIXING & STOCHASTIC PROBABILITIES

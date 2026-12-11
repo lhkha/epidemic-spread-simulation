@@ -199,6 +199,34 @@ def create_clustered_network(
     return adj_matrix
 
 
+def calculate_local_unvaccinated_share(
+    adj_matrix: np.ndarray,
+    vaccinated_mask: np.ndarray) -> np.ndarray:
+    """
+    Calculate the proportion of unvaccinated contacts (u_i) for each person in the network.
+    This metric measures the local exposure of each individual to unvaccinated peers.
+    Parameters:
+        adj_matrix (np.ndarray): The adjacency matrix showing which people are connected to each other.
+        vaccinated_mask (np.ndarray): Shows whether each person is vaccinated (True) or not (False).
+    Returns:
+        np.ndarray: An array containing the proportion of unvaccinated contacts (between 0 and 1) for each person.
+    """
+    N = adj_matrix.shape[0]
+    if adj_matrix.shape != (N, N) or len(vaccinated_mask) != N:
+        raise ValueError("All input arrays must have compatible sizes.")
+    # Binary indicator for unvaccinated individuals: U_j = 1 if unvaccinated, 0 otherwise
+    unvaccinated = (~vaccinated_mask).astype(int)
+    # Total number of contacts per individual: k_i
+    degree = adj_matrix.sum(axis=1)
+    # Number of unvaccinated contacts per individual: sum_j(A_ij * U_j)
+    unvaccinated_contacts = adj_matrix @ unvaccinated
+    # Proportion of unvaccinated contacts: u_i = unvaccinated_contacts / k_i (0.0 if isolated)
+    return np.divide(
+        unvaccinated_contacts,
+        degree,
+        out=np.zeros_like(degree, dtype=float),
+        where=degree > 0)
+
 def calculate_network_infection_risk(
     adj_matrix: np.ndarray,
     vaccinated_mask: np.ndarray,

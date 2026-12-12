@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Simulation results (large binary files)
+*.npz
+notebooks/simulation_results/*.npz

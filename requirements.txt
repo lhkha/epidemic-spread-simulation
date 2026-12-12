@@ -1,0 +1,7 @@
+# Core library
+numpy>=1.24
+# Analysis & notebooks
+pandas>=2.0
+matplotlib>=3.7
+networkx>=3.0
+jupyter>=1.0

@@ -13,6 +13,8 @@ Model assumptions:
 """
 
 import numpy as np
+# Default seed for reproducibility across all stochastic functions
+DEFAULT_SEED = 2026
 
 # ==============================================================================
 # STAGE 1: HOMOGENEOUS MIXING & STOCHASTIC PROBABILITIES
@@ -134,13 +136,13 @@ def classify_epidemic(Re: float) -> str:
 # STAGE 2: CONTACT NETWORK STRUCTURE
 # ==============================================================================
 
-def create_random_network(N: int, k_avg: int, seed: int = 2026) -> np.ndarray:
+def create_random_network(N: int, k_avg: int, seed: int = DEFAULT_SEED) -> np.ndarray:    
     """
     Creates an adjacency matrix for an undirected Erdos-Renyi random graph. No self-loops.
     Parameters:
         N: Total number of nodes in the network.
         k_avg: Target average degree (avg number of connections per node).
-        seed (int): Default value = 2026. Used to get the same random network when running the function again.
+        seed (int): Default value = DEFAULT_SEED. Used to get the same random network when running the function again.
     Returns:
         adj_matrix: An N x N matrix of 0s and 1s (1 = connected, 0 = not connected).
     """
@@ -159,7 +161,7 @@ def create_clustered_network(
     num_clusters: int = 10,
     p_intra: float = 0.25,
     p_inter: float = 0.005,
-    seed: int = 2026) -> np.ndarray:
+    seed: int = DEFAULT_SEED) -> np.ndarray:
     """
    Create a random network where people are divided into different clusters.
    People in the same cluster have a higher chance of being connected, while people from different clusters have a much lower chance.
@@ -168,7 +170,7 @@ def create_clustered_network(
         p_intra (float): Default value = 0.25. The probability of a connection between two people in the same cluster. This value can be changed when calling the function.
         p_inter (float): Default value = 0.005. The probability of a connection between two people in different clusters. This value can be changed when calling the function.
         num_clusters (int): Default value = 10. The number of groups the people are divided into. This value can also be changed when calling the function.
-        seed (int): Default value = 2026. Used to get the same random network when running the function again.
+        seed (int): Default value = DEFAULT_SEED. Used to get the same random network when running the function again.
     Returns:
         np.ndarray: An N x N adjacency matrix.
                     A[i, j] = 1 if person i is connected to person j.
@@ -273,25 +275,35 @@ def simulate_sir_model(
     E: float,
     days: int = 100) -> dict:
     """
-    Simulate how a disease spreads through a population over time using an SIR model with vaccinated and unvaccinated people.
-    The model follows four groups:
-        S: People who are not vaccinated and not infected.
-        V: People who are vaccinated but not infected.
-        I: People who are currently infected.
-        R: People who have recovered.
+    Discrete-time SIR model with vaccination (forward-Euler / difference equations).
+    This is a **discrete approximation** of the continuous SIR system, using a
+    fixed time step of 1 day. It is suitable for illustration and moderate
+    parameter values. When beta or gamma are large (order 1 or higher), the
+    step can become stiff; results should then be interpreted with care or a
+    smaller effective step / ODE solver should be used.
+    Compartments:
+    -------------
+    S : unvaccinated susceptible
+    V : vaccinated susceptible
+    I : infectious
+    R : recovered
+    Update rules (per day)
+    ----------------------
+    new_inf_S = min(S, beta * S * I / N)
+    new_inf_V = min(V, (1 - E) * beta * V * I / N)
+    new_rec   = min(I, gamma * I)
+    
     Parameters:
-        N (int): Total number of people in the population.
-        I0 (int): Number of infected people at the beginning.
-        q (float): Percentage of the population that is vaccinated, given as a value between 0 and 1.
-        beta (float): Infection rate, which controls how easily the disease spreads.
-        gamma (float): Recovery rate, which controls how quickly infected people recover.
-        E (float): Vaccine effectiveness, given as a value between  0 and 1. For example, 0.8 means 80% effectiveness.
-        days (int): Number of days to simulate. Default value is 100 days.
-    Returns:
-        dict: A dictionary containing the number of people in each
-              group (S, V, I, R) for every day, as well as the
-              total number of people who are still at risk of infection.
+    N : int. Total population.
+    I0 : int. Initial number of infected individuals.
+    q : float. Vaccination coverage in [0, 1].
+    beta : float. Transmission rate (>= 0).
+    gamma : float. Recovery rate (>= 0).
+    E : float. Vaccine efficacy in [0, 1] (reduces susceptibility).
+    days : int. Number of days to simulate.
 
+    Returns: dict
+        Keys: time, S, V, I, R, total_susceptible
     """
     if not 0 <= q <= 1 or not 0 <= E <= 1:
         raise ValueError("q and E must be between 0 and 1.")
@@ -345,8 +357,7 @@ def simulate_network_sir(
     gamma: float,
     vaccine_efficacy: float,
     days: int = 100,
-    seed: int = 0,
-) -> dict:
+    seed: int = DEFAULT_SEED) -> dict:
     """
     Simulate how a disease spreads through a contact network over time using an SIR model
     with vaccinated and unvaccinated individuals.

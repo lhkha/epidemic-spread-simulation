@@ -368,11 +368,14 @@ epidemic-spread-simulation/
 │   └── epidemic_model/
 │       ├── __init__.py
 │       └── math_functions.py
-│
+├── tests/
+│   └── __init__.py
+│   └── math_functions.py
 ├── .gitignore
 ├── pyproject.toml
 └── README.md
-└── requirements,txt
+└── requirements.txt
+└── LICENSE
 ```
 The `notebooks/` directory contains the experimental workflow, simulations, and result visualizations.
 
@@ -449,3 +452,8 @@ In particular, the local unvaccinated share analysis illustrates how similar ave
 The central takeaway is:
 
 **Effective vaccination strategies should consider not only how many individuals are vaccinated, but also how vaccination is distributed across the contact network.**
+
+## License
+
+This project is licensed under the MIT License.
+See the [LICENSE](LICENSE) file for details.

@@ -90,9 +90,9 @@ The infection dynamics are represented by:
 
 $$
 \begin{aligned}
-\frac{dS}{dt} &= -\beta \frac{S I}{N} \\[6pt]
-\frac{dV}{dt} &= -(1 - E)\beta \frac{V I}{N} \\[6pt]
-\frac{dI}{dt} &= \beta \frac{S I}{N} + (1 - E)\beta \frac{V I}{N} - \gamma I \\[6pt]
+\frac{dS}{dt} &= -\beta \frac{S I}{N} \\
+\frac{dV}{dt} &= -(1 - E)\beta \frac{V I}{N} \\
+\frac{dI}{dt} &= \beta \frac{S I}{N} + (1 - E)\beta \frac{V I}{N} - \gamma I \\
 \frac{dR}{dt} &= \gamma I
 \end{aligned}
 $$
@@ -125,7 +125,7 @@ $$P_i(\text{infection}) = 1 - (1 - \beta s_i)^{m_i}$$
 
 where individual susceptibility $s_i$ depends on vaccination status and vaccine effectiveness $E \in [0, 1]$:
 
-$$s_i = \begin{cases} 1, & \text{if individual } i \text{ is unvaccinated} \\[4pt] 1 - E, & \text{if individual } i \text{ is vaccinated} \end{cases}$$
+$$s_i = \begin{cases} 1, & \text{if individual } i \text{ is unvaccinated} \\ 1 - E, & \text{if individual } i \text{ is vaccinated} \end{cases}$$
 
 * **Notation:**
   * $\beta \in [0, 1]$: Baseline transmission probability per infected contact per time step.

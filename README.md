@@ -125,7 +125,7 @@ $$P_i(\text{infection}) = 1 - (1 - \beta s_i)^{m_i}$$
 
 where individual susceptibility $s_i$ depends on vaccination status and vaccine effectiveness $E \in [0, 1]$:
 
-$$s_i = \begin{cases} 1, & \text{if individual } i \text{ is unvaccinated} \\ 1 - E, & \text{if individual } i \text{ is vaccinated} \end{cases}$$
+$$s_i = \begin{cases} 1, & \text{if individual } i \text{ is unvaccinated} \\ 1 - E, 0, & \text{if individual } i \text{ is vaccinated} \end{cases}$$
 
 * **Notation:**
   * $\beta \in [0, 1]$: Baseline transmission probability per infected contact per time step.
@@ -146,7 +146,7 @@ The contact network is represented using an adjacency matrix:
 $$
 A_{ij} =
 \begin{cases}
-1, & \text{if individuals } i \text{ and } j \text{ are connected}, \\[6pt]
+1, & \text{if individuals } i \text{ and } j \text{ are connected}, \\
 0, & \text{otherwise}.
 \end{cases}
 $$

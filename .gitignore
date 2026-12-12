@@ -1,7 +1,7 @@
 # Byte-compiled / optimized / DLL files
 __pycache__/
-*.py[codz]
-*$py.class
+*.py[cod]
+*.egg-info/
 
 # C extensions
 *.so
@@ -225,3 +225,15 @@ __marimo__/
 # Simulation results (large binary files)
 *.npz
 notebooks/simulation_results/*.npz
+
+# Build files
+build/
+dist/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

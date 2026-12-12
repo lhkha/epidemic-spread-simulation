@@ -1,22 +1,29 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "epidemic-model"
 version = "0.1.0"
+description = "Mathematical modeling and simulation of epidemic spread"
+readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "numpy",
-    "networkx",
     "pandas",
+    "networkx",
     "matplotlib",
 ]
-
-[tool.setuptools.packages.find]
-where = ["src"]
 
 [project.optional-dependencies]
 dev = [
     "pytest",
+    "jupyter",
+    "ipykernel",
 ]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

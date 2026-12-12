@@ -25,7 +25,7 @@ The implementation uses Python, NumPy, NetworkX, Pandas, and Matplotlib.
 
 ### Part 1 – Effect of Vaccination Coverage
 
-How does changing the vaccination coverage \(q\) affect epidemic dynamics?
+How does changing the vaccination coverage **q** affect epidemic dynamics?
 
 The experiment investigates how different proportions of vaccinated individuals influence:
 
@@ -33,7 +33,7 @@ The experiment investigates how different proportions of vaccinated individuals 
 - The timing of the infection peak.
 - The overall size of the epidemic.
 
-The main outcome is the infection curve \(I(t)\), which represents the number of currently infected individuals over time.
+The main outcome is the infection curve **I(t)**, which represents the number of currently infected individuals over time.
 
 ### Part 2 – Network Structure and Vaccination Distribution
 
@@ -73,16 +73,14 @@ The project implements two approaches to epidemic simulation:
 
 The population is divided into four compartments when vaccination is explicitly tracked:
 
-- \(S\): Susceptible and unvaccinated individuals.
-- \(V\): Vaccinated individuals who are not infected.
-- \(I\): Currently infected individuals.
-- \(R\): Recovered individuals.
+- **S**: Susceptible and unvaccinated individuals.
+- **V**: Vaccinated individuals who are not infected.
+- **I**: Currently infected individuals.
+- **R**: Recovered individuals.
 
 The total population is:
 
-\[
-N=S(t)+V(t)+I(t)+R(t)
-\]
+$N=S(t)+V(t)+I(t)+R(t)$
 
 ### 2. Homogeneous Mixing SIR Model
 
@@ -90,21 +88,28 @@ In the homogeneous mixing model, individuals are assumed to interact uniformly w
 
 The infection dynamics are represented by:
 
-\[\frac{dS}{dt}=-\beta\frac{SI}{N}\]
+$$
+\begin{aligned}
+\frac{dS}{dt} &= -\beta \frac{S I}{N} \\[6pt]
+\frac{dV}{dt} &= -(1 - E)\beta \frac{V I}{N} \\[6pt]
+\frac{dI}{dt} &= \beta \frac{S I}{N} + (1 - E)\beta \frac{V I}{N} - \gamma I \\[6pt]
+\frac{dR}{dt} &= \gamma I
+\end{aligned}
+$$
 
-\[\frac{dV}{dt}=-(1-E)\beta\frac{VI}{N}\]
+where the total population $N = S(t) + V(t) + I(t) + R(t)$ remains constant ($\frac{dN}{dt} = 0$), and:
 
-\[\frac{dI}{dt}=\beta\frac{SI}{N} +(1-E)\beta\frac{VI}{N} -\gamma I\]
-
-\[\frac{dR}{dt}=\gamma I\]
-
-Where:
-
-- \(N\): Total population.
-- \(\beta\): Transmission rate.
-- \(\gamma\): Recovery rate.
-- \(E\): Vaccine effectiveness.
-- \(t\): Time.
+* **State Variables:**
+  * $S(t)$: Unvaccinated susceptible individuals.
+  * $V(t)$: Vaccinated susceptible individuals.
+  * $I(t)$: Currently infected (infectious) individuals.
+  * $R(t)$: Recovered (immune) individuals.
+* **Parameters:**
+  * $N$: Total population size.
+  * $\beta$: Transmission rate per contact.
+  * $\gamma$: Recovery rate.
+  * $E \in [0, 1]$: Vaccine effectiveness in reducing susceptibility.
+  * $t$: Continuous time.
 
 In this formulation, vaccine effectiveness reduces the susceptibility of vaccinated individuals.
 
@@ -114,28 +119,19 @@ In the network-based model, individuals are represented as nodes, and edges repr
 
 Unlike homogeneous mixing, infection can only spread between directly connected individuals.
 
-The probability that a susceptible individual \(i\) becomes infected during one time step is:
+The probability that a susceptible individual **i** becomes infected during one time step is:
 
-\[
-P_i(\text{infection})=
-1-(1-\beta s_i)^{m_i}
-\]
+$$P_i(\text{infection}) = 1 - (1 - \beta s_i)^{m_i}$$
 
-Where:
+where individual susceptibility $s_i$ depends on vaccination status and vaccine effectiveness $E \in [0, 1]$:
 
-- \(\beta\): Transmission probability per infected contact per time step.
-- \(s_i\): Susceptibility of individual \(i\).
-- \(m_i\): Number of infected neighbors of individual \(i\).
+$$s_i = \begin{cases} 1, & \text{if individual } i \text{ is unvaccinated} \\[4pt] 1 - E, & \text{if individual } i \text{ is vaccinated} \end{cases}$$
 
-Susceptibility is defined as:
-
-\[
-s_i=
-\begin{cases}
-1 & \text{if individual }i\text{ is unvaccinated}\\
-1-E & \text{if individual }i\text{ is vaccinated}
-\end{cases}
-\]
+* **Notation:**
+  * $\beta \in [0, 1]$: Baseline transmission probability per infected contact per time step.
+  * $s_i$: Relative susceptibility of individual $i$ ($s_i = 1 - \beta s_i$ is the per-contact infection probability).
+  * $m_i$: Number of currently infected neighbors of individual $i$.
+  * $E \in [0, 1]$: Vaccine effectiveness in reducing infection risk ($s_i = 1$ when $E = 0$ or unvaccinated; $s_i = 0$ under full protection $E = 1$).
 
 Recovery is modeled using the recovery probability \(\gamma\) per time step.
 
@@ -147,13 +143,13 @@ This formulation assumes independent transmission attempts from infected neighbo
 
 The contact network is represented using an adjacency matrix:
 
-\[
-A_{ij}=
+$$
+A_{ij} =
 \begin{cases}
-1 & \text{if individuals }i\text{ and }j\text{ are connected}\\
-0 & \text{otherwise}
+1, & \text{if individuals } i \text{ and } j \text{ are connected}, \\[6pt]
+0, & \text{otherwise}.
 \end{cases}
-\]
+$$
 
 The adjacency matrix is converted into a NetworkX graph:
 
@@ -167,8 +163,7 @@ For visualization, a subgraph containing the first 150 nodes is selected:
 display_count = 150
 
 G_display = G.subgraph(
-    range(display_count)
-)
+    range(display_count))
 ```
 
 Node positions are calculated using the spring layout algorithm:
@@ -176,8 +171,7 @@ Node positions are calculated using the spring layout algorithm:
 ```python
 pos = nx.spring_layout(
     G_display,
-    seed=SEED
-)
+    seed=SEED)
 ```
 
 Nodes are colored according to their initial status:
@@ -196,9 +190,9 @@ The visualization provides an overview of how infected and vaccinated individual
 
 ### Part 1: Vaccination Coverage
 
-Different vaccination coverage levels \(q\) are used to investigate their effects on epidemic dynamics.
+Different vaccination coverage levels $q$ are used to investigate their effects on epidemic dynamics.
 
-For each vaccination level, the SIR model is simulated and the infection curve \(I(t)\) is recorded.
+For each vaccination level, the SIR model is simulated and the infection curve $I(t)$ is recorded.
 
 The results are interpreted based on:
 
@@ -230,25 +224,28 @@ To investigate the distribution of unvaccinated individuals across local neighbo
 
 It is defined as:
 
-\[
-u_i=
-\frac{\text{Number of unvaccinated neighbors of }i}
-{\text{Total number of neighbors of }i}
-\]
+$$
+u_i =
+\frac{
+    \text{Number of unvaccinated neighbors of } i
+}{
+    \text{Total number of neighbors of } i
+}
+$$
 
 For example, if an individual has 10 neighbors and 3 of them are unvaccinated:
 
-\[
-u_i=\frac{3}{10}=0.3
-\]
+$$
+u_i = \frac{3}{10} = 0.3
+$$
 
 Two statistical measures are used:
 
-**Mean of \(u_i\)**
+**Mean of $u_i$**
 
 Measures the average proportion of unvaccinated neighbors across individuals.
 
-**Standard Deviation of \(u_i\)**
+**Standard Deviation of $u_i$**
 
 Measures the variation in local unvaccinated shares across individuals.
 
@@ -261,7 +258,7 @@ These measures help distinguish overall vaccination coverage from the local dist
 
 The following values were obtained from the simulation:
 
-| Network | Vaccination Strategy | Mean \(u_i\) | SD |
+| Network | Vaccination Strategy | Mean $u_i$ | SD |
 |---|---|---:|---:|
 | Random | Random | 0.305 | 0.085 |
 | Random | Clustered | 0.301 | 0.082 |
@@ -398,7 +395,7 @@ The `src/epidemic_model/` directory contains reusable mathematical and simulatio
 git clone https://github.com/lhkha/epidemic-spread-simulation.git
 cd epidemic-spread-simulation
 
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate          # macOS / Linux
 # .venv\Scripts\activate           # Windows
 

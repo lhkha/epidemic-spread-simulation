@@ -1,0 +1,6 @@
+Vaccination Rate,Re at start,Epidemic Classification,Peak infected,Day of peak,Infected at end,Recovered at end
+0%,3.0,Growing epidemic,315.936,28,0.006,947.398
+50%,1.8,Growing epidemic,90.423,47,0.781,544.628
+70%,1.32,Growing epidemic,26.563,61,4.632,275.487
+85%,0.96,Declining epidemic,10.0,0,1.033,72.76
+95%,0.72,Declining epidemic,10.0,0,0.049,31.047

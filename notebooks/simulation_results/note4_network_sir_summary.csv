@@ -1,0 +1,5 @@
+Scenario,Peak infections,Peak day,Final infected,Final attack rate
+Random network — random vaccination,800,5,1000,1.0
+Random network — clustered vaccination,807,5,1000,1.0
+Clustered network — random vaccination,773,5,1000,1.0
+Clustered network — clustered vaccination,763,6,1000,1.0

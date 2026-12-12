@@ -10,4 +10,5 @@ from .math_functions import (
     create_clustered_network,
     calculate_local_unvaccinated_share,
     calculate_network_infection_risk,
-    simulate_sir_model,)
+    simulate_sir_model,
+    simulate_network_sir,)

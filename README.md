@@ -82,7 +82,6 @@ Focuses on the **homogeneous-mixing SIR model** over time—analyzing how vaccin
 ---
 
 ## Mathematical Model
-
 ### 1. Compartmental SIR Formulation
 
 When vaccination is explicitly represented, the population is divided into four compartments:
@@ -122,7 +121,7 @@ $$P_i(\text{infection}) = 1 - (1 - \beta s_i)^{m_i}$$
 
 where relative susceptibility $s_i$ is:
 
-$$s_i = \begin{cases} 1, & \text{if individual } i \text{ is unvaccinated} \\ 1 - E, & \text{if individual } i \text{ is vaccinated} \end{cases}$$
+$$s_i = \begin{cases} 1, & \text{if individual } i \text{ is unvaccinated} \\ 1 - E, 0 & \text{if individual } i \text{ is vaccinated} \end{cases}$$
 
 * $\beta \in [0, 1]$: Baseline per-contact transmission probability per time step.
 * $m_i$: Number of currently infected neighbors of individual $i$.

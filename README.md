@@ -2,312 +2,179 @@
 
 **Investigating the Effects of Vaccination Coverage, Vaccination Strategies, and Network Structures on Epidemic Dynamics**
 
-## Overview
+## Projektinformationen
 
-This project explores how vaccination coverage, vaccination distribution, and contact network structures influence the spread of infectious diseases.
+- **Hochschule:** Technische Hochschule Nürnberg Georg Simon Ohm
+- **Studiengang:** Social Data Science & Communication (B.Sc.)
+- **Vorlesung:** B-SDC Simtools
+- **Author:** Le Ho Khanh Ha and Argjend Kastrati
 
-Using the **Susceptible–Infected–Recovered (SIR) model**, the project simulates epidemic dynamics under different vaccination scenarios and network configurations.
+## AI Disclosure
 
-The main research question is:
+**AI tools were used in a supporting capacity throughout this project.**
 
-> Does vaccination distribution matter beyond overall vaccination coverage, and how does contact network structure influence epidemic spreading?
+**AI was primarily used to assist with explaining technical concepts and understanding technical relationships. In addition, AI-generated suggestions and ideas were used as inspiration during the development of the code.**
 
-The project consists of two main experiments:
+**The implementation of the code, including its adaptation, integration, testing, and verification, was carried out independently by the project group. AI-generated suggestions were critically reviewed and adapted where necessary.**
 
-- **Part 1:** Investigating how different vaccination coverage levels affect the infection curve.
-- **Part 2:** Comparing Random Networks and Clustered Networks under Random Vaccination and Clustered Vaccination strategies.
+**The project group assumes full responsibility for the content, code, and final implementation of the project.**
+
+## Project Description
+
+This project implements a simulation as part of the lecture "Simtools".
+
+This project explores how vaccination coverage, vaccination distribution, and contact network structures influence epidemic spread across four notebooks:
+
+* **Note 1 (`01`):** Function verification/explanation and **Experiment 1 – Influence of Vaccination Coverage** (how changing vaccination coverage $q$ affects the epidemic curve $I(t)$, peak size, peak timing, and final epidemic size).
+* **Note 2 (`02`):** **Homogeneous-mixing** baseline and compartmental SIR formulation.
+* **Note 3 (`03`):** **Random vs. clustered networks across four scenarios** (combining random/clustered networks with random/clustered vaccination), evaluating local unvaccinated exposure ($u_i$) and single-step infection risk.
+* **Note 4 (`04`):** **Homogeneous-mixing SIR model** temporal dynamics (examining how coverage $q$, vaccine efficacy $E$, effective reproduction number $R_e$, and critical vaccination threshold $q_c$ shape the epidemic trajectory).
 
 The implementation uses Python, NumPy, NetworkX, Pandas, and Matplotlib.
 
 ---
 
-## Research Questions
+## Research Questions & Notebook Structure
 
-### Part 1 – Effect of Vaccination Coverage
+### Note 1 – Function Verification & Experiment 1: Influence of Vaccination Coverage
 
-How does changing the vaccination coverage **q** affect epidemic dynamics?
+How does changing vaccination coverage $q$ affect epidemic dynamics?
 
-The experiment investigates how different proportions of vaccinated individuals influence:
+* Validates core helper/simulation functions and evaluates how varying $q$ influences:
+* The maximum number of simultaneously infected individuals (infection peak).
+* The timing of the infection peak.
+* The overall size of the epidemic.
 
-- The maximum number of simultaneously infected individuals.
-- The timing of the infection peak.
-- The overall size of the epidemic.
 
-The main outcome is the infection curve **I(t)**, which represents the number of currently infected individuals over time.
+* Tracks the infection curve $I(t)$ over time.
 
-### Part 2 – Network Structure and Vaccination Distribution
+### Note 2 – Homogeneous Mixing Framework
 
-Does the distribution of vaccinated individuals influence epidemic spreading even when overall vaccination coverage remains similar?
+Establishes the baseline homogeneous-mixing assumptions and compartmental structure before extending the analysis to contact networks and temporal dynamics.
 
-This experiment compares two network structures and two vaccination strategies.
+### Note 3 – Random vs. Clustered Networks Across Four Scenarios
+
+Does vaccination clustering and network topology influence local exposure and initial risk even when overall vaccination coverage remains similar?
 
 **Network structures:**
 
-- Random Network: Connections between individuals are generated randomly.
-- Clustered Network: Individuals are organized into communities with relatively dense internal connections and fewer connections between communities.
+* **Random Network:** Connections between individuals are generated randomly.
+* **Clustered Network:** Individuals are organized into communities with denser internal connections and sparser connections between communities.
 
 **Vaccination strategies:**
 
-- Random Vaccination: Individuals are selected randomly across the network.
-- Clustered Vaccination: Vaccination is concentrated in selected groups or clusters.
+* **Random Vaccination:** Vaccinated individuals are selected randomly across the network.
+* **Clustered Vaccination:** Vaccination is concentrated in selected groups or clusters.
 
-This results in four experimental scenarios:
+This defines four scenarios compared side by side:
 
 | Scenario | Network Structure | Vaccination Strategy |
-|---|---|---|
+| --- | --- | --- |
 | 1 | Random | Random |
 | 2 | Random | Clustered |
 | 3 | Clustered | Random |
 | 4 | Clustered | Clustered |
 
+### Note 4 – Homogeneous-Mixing SIR Model
+
+Focuses on the **homogeneous-mixing SIR model** over time—analyzing how vaccination coverage ($q$) and vaccine effectiveness ($E$) affect $I(t)$, reduce the effective reproduction number ($R_e$), and determine the critical vaccination threshold ($q_c$) needed to bring $R_e < 1$.
+
 ---
 
 ## Mathematical Model
 
-### 1. SIR Model
+### 1. Compartmental SIR Formulation
 
-The project implements two approaches to epidemic simulation:
+When vaccination is explicitly represented, the population is divided into four compartments:
 
-1. A classical SIR model with homogeneous mixing.
-2. A network-based stochastic SIR model.
+* **$S$:** Susceptible and unvaccinated individuals.
+* **$V$:** Vaccinated individuals who are not infected.
+* **$I$:** Currently infected individuals.
+* **$R$:** Recovered individuals.
 
-The population is divided into four compartments when vaccination is explicitly tracked:
+Total population size:
 
-- **S**: Susceptible and unvaccinated individuals.
-- **V**: Vaccinated individuals who are not infected.
-- **I**: Currently infected individuals.
-- **R**: Recovered individuals.
+$$N = S(t) + V(t) + I(t) + R(t)$$
 
-The total population is:
+### 2. Homogeneous-Mixing SIR Model (Notes 2 & 4)
 
-$N=S(t)+V(t)+I(t)+R(t)$
+Under homogeneous mixing, individuals interact uniformly across the population:
 
-### 2. Homogeneous Mixing SIR Model
+$$\begin{aligned} \frac{dS}{dt} &= -\beta \frac{S I}{N} \\ \frac{dV}{dt} &= -(1 - E)\beta \frac{V I}{N} \\ \frac{dI}{dt} &= \beta \frac{S I}{N} + (1 - E)\beta \frac{V I}{N} - \gamma I \\ \frac{dR}{dt} &= \gamma I \end{aligned}$$
 
-In the homogeneous mixing model, individuals are assumed to interact uniformly with the population.
+where:
 
-The infection dynamics are represented by:
-
-$$
-\begin{aligned}
-\frac{dS}{dt} &= -\beta \frac{S I}{N} \\[6pt]
-\frac{dV}{dt} &= -(1 - E)\beta \frac{V I}{N} \\[6pt]
-\frac{dI}{dt} &= \beta \frac{S I}{N} + (1 - E)\beta \frac{V I}{N} - \gamma I \\[6pt]
-\frac{dR}{dt} &= \gamma I
-\end{aligned}
-$$
-
-where the total population $N = S(t) + V(t) + I(t) + R(t)$ remains constant ($\frac{dN}{dt} = 0$), and:
-
-* **State Variables:**
-  * $S(t)$: Unvaccinated susceptible individuals.
-  * $V(t)$: Vaccinated susceptible individuals.
-  * $I(t)$: Currently infected (infectious) individuals.
-  * $R(t)$: Recovered (immune) individuals.
+* **State Variables:** $S(t)$, $V(t)$, $I(t)$, and $R(t)$ with constant total size $\frac{dN}{dt} = 0$.
 * **Parameters:**
-  * $N$: Total population size.
-  * $\beta$: Transmission rate per contact.
-  * $\gamma$: Recovery rate.
-  * $E \in [0, 1]$: Vaccine effectiveness in reducing susceptibility.
-  * $t$: Continuous time.
+* $N$: Total population size.
+* $\beta$: Transmission rate per contact.
+* $\gamma$: Recovery rate.
+* $E \in [0, 1]$: Vaccine effectiveness in reducing susceptibility.
+* $t$: Time.
 
-In this formulation, vaccine effectiveness reduces the susceptibility of vaccinated individuals.
 
-### 3. Network-Based Stochastic SIR Model
 
-In the network-based model, individuals are represented as nodes, and edges represent contact relationships.
+### 3. Network-Based Single-Step Infection Risk (Note 3)
 
-Unlike homogeneous mixing, infection can only spread between directly connected individuals.
-
-The probability that a susceptible individual **i** becomes infected during one time step is:
+In Note 3, individuals are nodes and contacts are edges in an adjacency matrix $A_{ij} \in \{0, 1\}$. The single-step infection probability for a susceptible individual $i$ is:
 
 $$P_i(\text{infection}) = 1 - (1 - \beta s_i)^{m_i}$$
 
-where individual susceptibility $s_i$ depends on vaccination status and vaccine effectiveness $E \in [0, 1]$:
+where relative susceptibility $s_i$ is:
 
-$$s_i = \begin{cases} 1, & \text{if individual } i \text{ is unvaccinated} \\[4pt] 1 - E, & \text{if individual } i \text{ is vaccinated} \end{cases}$$
+$$s_i = \begin{cases} 1, & \text{if individual } i \text{ is unvaccinated} \\ 1 - E, & \text{if individual } i \text{ is vaccinated} \end{cases}$$
 
-* **Notation:**
-  * $\beta \in [0, 1]$: Baseline transmission probability per infected contact per time step.
-  * $s_i$: Relative susceptibility of individual $i$ ($s_i = 1 - \beta s_i$ is the per-contact infection probability).
-  * $m_i$: Number of currently infected neighbors of individual $i$.
-  * $E \in [0, 1]$: Vaccine effectiveness in reducing infection risk ($s_i = 1$ when $E = 0$ or unvaccinated; $s_i = 0$ under full protection $E = 1$).
-
-Recovery is modeled using the recovery probability \(\gamma\) per time step.
-
-This formulation assumes independent transmission attempts from infected neighbors and that vaccination reduces susceptibility rather than infectiousness.
+* $\beta \in [0, 1]$: Baseline per-contact transmission probability per time step.
+* $m_i$: Number of currently infected neighbors of individual $i$.
+* $E \in [0, 1]$: Vaccine effectiveness in reducing infection risk.
 
 ---
 
-## Network Construction and Visualization
+## Network Construction and Visualization (Note 3)
 
-The contact network is represented using an adjacency matrix:
-
-$$
-A_{ij} =
-\begin{cases}
-1, & \text{if individuals } i \text{ and } j \text{ are connected}, \\[6pt]
-0, & \text{otherwise}.
-\end{cases}
-$$
-
-The adjacency matrix is converted into a NetworkX graph:
-
-```python
-G = nx.from_numpy_array(adj_matrix)
-```
-
-For visualization, a subgraph containing the first 150 nodes is selected:
-
-```python
-display_count = 150
-
-G_display = G.subgraph(
-    range(display_count))
-```
-
-Node positions are calculated using the spring layout algorithm:
-
-```python
-pos = nx.spring_layout(
-    G_display,
-    seed=SEED)
-```
-
-Nodes are colored according to their initial status:
+The contact network is built from an adjacency matrix (`adj_matrix`) using NetworkX (`nx.from_numpy_array`), with a subset of nodes (`display_n` / `display_count`) laid out via `nx.spring_layout`:
 
 | Color | Meaning |
-|---|---|
-| Red | Initially infected |
-| Green | Vaccinated and not initially infected |
-| Orange | Unvaccinated and not initially infected |
+| --- | --- |
+| Red (`#ef4444`) | Currently / initially infected |
+| Orange (`#f59e0b`) | Unvaccinated |
+| Green (`#10b981`) | Vaccinated |
 
-The visualization provides an overview of how infected and vaccinated individuals are distributed throughout the contact network.
-
----
-
-## Experimental Design
-
-### Part 1: Vaccination Coverage
-
-Different vaccination coverage levels $q$ are used to investigate their effects on epidemic dynamics.
-
-For each vaccination level, the SIR model is simulated and the infection curve $I(t)$ is recorded.
-
-The results are interpreted based on:
-
-- Infection peak.
-- Peak timing.
-- Epidemic size.
-- Changes in infection dynamics as vaccination coverage increases.
-
-The expected effect is that higher vaccination coverage reduces the number of susceptible individuals and may decrease the infection peak and total number of infections.
-
-### Part 2: Network Structure and Vaccination Strategy
-
-Four scenarios are simulated:
-
-1. Random Network + Random Vaccination.
-2. Random Network + Clustered Vaccination.
-3. Clustered Network + Random Vaccination.
-4. Clustered Network + Clustered Vaccination.
-
-The comparison focuses on how network topology and vaccination distribution jointly influence epidemic spreading.
-
-To make the comparison meaningful, population size, vaccination coverage, initial infection conditions, and epidemic parameters should be kept comparable across scenarios.
+Red edges highlight potential transmission paths connected to infected nodes, allowing visual comparison across all four network–vaccination scenarios.
 
 ---
 
-## Local Unvaccinated Share
+## Local Unvaccinated Share & Scenario Comparison (Note 3)
 
-To investigate the distribution of unvaccinated individuals across local neighborhoods, the project calculates the local unvaccinated share \(u_i\).
+For each individual $i$, the local unvaccinated share $u_i$ is the fraction of $i$'s network neighbors who are unvaccinated:
 
-It is defined as:
+$$u_i = \frac{\text{Number of unvaccinated neighbors of } i}{\text{Total number of neighbors of } i}$$
 
-$$
-u_i =
-\frac{
-    \text{Number of unvaccinated neighbors of } i
-}{
-    \text{Total number of neighbors of } i
-}
-$$
-
-For example, if an individual has 10 neighbors and 3 of them are unvaccinated:
-
-$$
-u_i = \frac{3}{10} = 0.3
-$$
-
-Two statistical measures are used:
-
-**Mean of $u_i$**
-
-Measures the average proportion of unvaccinated neighbors across individuals.
-
-**Standard Deviation of $u_i$**
-
-Measures the variation in local unvaccinated shares across individuals.
-
-- Low SD indicates relatively homogeneous local vaccination environments.
-- High SD indicates substantial differences between local neighborhoods.
-
-These measures help distinguish overall vaccination coverage from the local distribution of unvaccinated individuals.
+* **Mean of $u_i$ ($\mathbb{E}[u_i]$):** Average fraction of unvaccinated neighbors across individuals.
+* **Standard Deviation of $u_i$ ($\mathrm{SD}(u_i)$):** Spread of local unvaccinated exposure across neighborhoods (low $\mathrm{SD}$ indicates homogeneous local exposure; high $\mathrm{SD}$ indicates localized pockets).
 
 ### Observed Results
 
-The following values were obtained from the simulation:
+| Network | Vaccination Strategy | Mean of $u_i$ | $\mathrm{SD}(u_i)$ | Spatial Pattern |
+| --- | --- | --- | --- | --- |
+| Random | Random | $0.305$ | $0.085$ | Homogeneous local exposure |
+| Random | Clustered | $0.301$ | $0.082$ | Homogeneous local exposure |
+| Clustered | Random | $0.303$ | $0.077$ | Homogeneous local exposure |
+| Clustered | Clustered | $0.300$ | $0.388$ | High local heterogeneity |
 
-| Network | Vaccination Strategy | Mean $u_i$ | SD |
-|---|---|---:|---:|
-| Random | Random | 0.305 | 0.085 |
-| Random | Clustered | 0.301 | 0.082 |
-| Clustered | Random | 0.303 | 0.077 |
-| Clustered | Clustered | 0.300 | 0.388 |
+### Key Takeaways Across the Four Scenarios
 
-### Interpretation
-
-The mean values are very similar across all four scenarios, ranging from 0.300 to 0.305.
-
-This indicates that the average local unvaccinated share remains approximately 30% across the different network and vaccination configurations.
-
-However, the standard deviation reveals a substantial difference.
-
-The first three scenarios have relatively low SD values, ranging from 0.077 to 0.085.
-
-In contrast, the Clustered Network + Clustered Vaccination scenario has a much higher SD of 0.388.
-
-This suggests a highly heterogeneous distribution of unvaccinated individuals across local neighborhoods.
-
-Some individuals may have very few unvaccinated neighbors, while others may be surrounded by a much higher proportion of unvaccinated individuals.
-
-Such heterogeneity may create local pockets of vulnerability, potentially facilitating disease transmission when an infection enters these communities.
-
-**Key insight:** Similar average local vaccination conditions do not necessarily imply similar vaccination distributions. The spatial organization of unvaccinated individuals may play an important role in epidemic dynamics.
-
-Note that a high standard deviation alone does not establish that an epidemic will be larger. The infection curves and other epidemic outcome metrics must also be considered.
+* **Constant average exposure ($\mathbb{E}[u_i] \approx 0.300\text{–}0.305$):** Overall coverage stays comparable across all four scenarios, keeping average local unvaccinated share nearly unchanged.
+* **Polarization under dual clustering ($\mathrm{SD}(u_i) = 0.388$):** While the first three scenarios stay tightly grouped ($\mathrm{SD}(u_i) = 0.077\text{–}0.085$), **Clustered network — clustered vaccination** jumps to $0.388$, creating a mix of heavily vaccinated neighborhoods ($u_i \approx 0$) and dense unvaccinated pockets ($u_i \approx 1$).
+* **Initial risk & transmission pathways:** Baseline single-step risk starts low because most nodes initially have few or no infected neighbors, though **Clustered network — clustered vaccination** shows elevated local vulnerability when infections enter unvaccinated clusters.
 
 ---
 
-## Results and Discussion
+## Summary & Limitations
 
-The project investigates three interconnected factors:
-
-**1. Vaccination coverage**
-
-Increasing vaccination coverage generally reduces the susceptible population and can help limit epidemic spreading.
-
-**2. Network structure**
-
-The organization of contact relationships influences how infections propagate through the population. Clustered networks may facilitate transmission within densely connected communities.
-
-**3. Vaccination distribution**
-
-The spatial distribution of vaccinated and unvaccinated individuals can create different local exposure environments, even when overall vaccination coverage is similar.
-
-The local unvaccinated share analysis provides additional information about this distribution and helps explain potential differences between the four experimental scenarios.
-
-Overall, the project highlights the importance of considering both vaccination coverage and contact network structure when studying epidemic dynamics.
+* **Coverage vs. local structure (Notes 1 & 3):** Higher vaccination coverage $q$ reduces susceptible supply overall, while clustering of unvaccinated contacts creates localized pockets that aggregate coverage alone does not capture.
+* **Homogeneous-mixing scope (Notes 2 & 4):** The homogeneous-mixing SIR model clarifies $R_e$, $q_c$, and curve flattening under uniform contact assumptions, whereas static single-snapshot network metrics in Note 3 describe structural exposure and immediate risk rather than full multi-step epidemic outcomes.
+* **Model simplifications:** Compartmental and network assumptions omit incubation periods, behavioral adaptations, waning immunity, and multi-seed stochastic variability across runs.
 
 ---
 

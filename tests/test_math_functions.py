@@ -196,39 +196,3 @@ class TestHomogeneousSIR:
             simulate_sir_model(N=100, I0=10, q=0.5, beta=-0.1, gamma=0.1, E=0.8)
 
 
-class TestNetworkSIR:
-    @pytest.fixture
-    def small_network(self):
-        N = 40
-        adj = create_random_network(N, k_avg=4, seed=123)
-        vaccinated = np.zeros(N, dtype=bool)
-        vaccinated[:16] = True          # 40% vaccinated
-        infected = np.zeros(N, dtype=bool)
-        infected[0] = True              # 1 seed
-        return adj, vaccinated, infected
-
-    def test_keys_and_shapes(self, small_network):
-        adj, vaccinated, infected = small_network
-        result = simulate_network_sir(
-            adj, vaccinated, infected,
-            beta=0.15, gamma=0.1, vaccine_efficacy=0.8,
-            days=20, seed=42
-        )
-        assert set(result.keys()) >= {"time", "S", "V", "I", "R", "total_susceptible"}
-        assert len(result["I"]) == 21
-
-    def test_population_conservation(self, small_network):
-        adj, vaccinated, infected = small_network
-        result = simulate_network_sir(
-            adj, vaccinated, infected,
-            beta=0.2, gamma=0.1, vaccine_efficacy=0.75,
-            days=15, seed=7
-        )
-        total = result["S"] + result["V"] + result["I"] + result["R"]
-        assert np.all(total == adj.shape[0])
-
-    def test_reproducibility(self, small_network):
-        adj, vaccinated, infected = small_network
-        r1 = simulate_network_sir(adj, vaccinated, infected, 0.15, 0.1, 0.8, days=10, seed=99)
-        r2 = simulate_network_sir(adj, vaccinated, infected, 0.15, 0.1, 0.8, days=10, seed=99)
-        assert np.array_equal(r1["I"], r2["I"])

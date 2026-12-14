@@ -1,3 +1,5 @@
-Scenario,Vaccination rate,Mean local unvaccinated share,Mean infection risk
-Random,0.7,0.30557,0.01211
-Clustered,0.7,0.30089,0.0122
+Scenario,Mean u_i,SD u_i,Mean risk (at-risk),SD risk (at-risk),Max risk
+Random network — random vaccination,0.3052,0.0848,0.0124,0.0328,0.271
+Random network — clustered vaccination,0.3005,0.0821,0.0112,0.0298,0.271
+Clustered network — random vaccination,0.303,0.0773,0.0119,0.03,0.271
+Clustered network — clustered vaccination,0.3005,0.3883,0.0131,0.032,0.19
